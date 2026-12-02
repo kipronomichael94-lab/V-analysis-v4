@@ -63,6 +63,20 @@ body .wrap>.grid,body .wrap>.main-grid{display:none}
 @media(max-width:700px){#scannerPanel{padding:12px}#scannerPanel table{min-width:720px}}
 
 .auth-panel{max-width:520px;margin:0 auto 18px}.auth-panel h2{margin:0 0 6px;font-size:18px}.auth-panel p{color:var(--muted);font-size:13px}.auth-grid{display:grid;gap:11px}.auth-actions{display:flex;gap:9px;flex-wrap:wrap}.auth-message{min-height:20px;font-size:13px;color:var(--gold)}#appContent[hidden],#authPanel[hidden]{display:none!important}#signOut{display:none}
+
+/* Dashboard upgrade: compact overview, searchable markets, responsive controls */
+.overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 15px}
+.overview-card{padding:15px 17px;min-height:100px;position:relative;overflow:hidden}
+.overview-card .k{font-size:10px;color:var(--muted);font-weight:800;letter-spacing:.11em;text-transform:uppercase}
+.overview-card .v{font-size:26px;font-weight:850;letter-spacing:-.04em;margin-top:8px}
+.overview-card .hint{font-size:11px;color:var(--muted);margin-top:1px}
+.market-tools{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:14px 0}
+.market-tools .field{min-width:180px;flex:1}
+.market-tools .field input,.market-tools .field select{min-height:39px;padding:8px 10px}
+#marketRows tr:hover{background:rgba(70,119,160,.08)}
+#marketRows tr td:first-child{min-width:150px}
+@media(max-width:700px){.overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.overview-card{padding:12px;min-height:88px}.overview-card .v{font-size:22px}.market-tools .field{min-width:130px}}
+
 </style>
 </head>
 <body>
@@ -88,6 +102,14 @@ body .wrap>.grid,body .wrap>.main-grid{display:none}
  <div class="field"><label for="appid">Deriv App ID</label><input id="appid" inputmode="numeric" value="1089" placeholder="Your app ID"></div>
  <button class="btn primary" id="connect">Scan all markets</button><button class="btn secondary" id="reset">Reset stats</button><button class="btn secondary" id="export">Export CSV</button>
 </section>
+
+<section class="overview" aria-label="Live market overview">
+ <div class="panel overview-card"><div class="k">Markets live</div><div class="v" id="overviewLive">0 / 10</div><div class="hint">Active Deriv feeds</div></div>
+ <div class="panel overview-card"><div class="k">Ticks analysed</div><div class="v" id="overviewTicks">0</div><div class="hint">Across all markets</div></div>
+ <div class="panel overview-card"><div class="k">Best current estimate</div><div class="v" id="overviewBest">—</div><div class="hint" id="overviewBestMarket">Waiting for live data</div></div>
+ <div class="panel overview-card"><div class="k">Average observed hit rate</div><div class="v" id="overviewHit">—</div><div class="hint">Live evaluated outcomes only</div></div>
+</section>
+
 <p class="notice"><strong>Public market data only:</strong> no trading account token is requested. Use an App ID from your own eligible registered Deriv application. <a href="https://developers.deriv.com/" target="_blank" rel="noopener" style="color:var(--blue)">Deriv developer dashboard / App ID help</a>. Never enter your password or API token here.</p>
 <section class="grid">
  <div class="panel metric"><div class="k">Ticks collected</div><div class="v" id="ticks">0</div><div class="small">Current session</div></div>
@@ -117,6 +139,11 @@ body .wrap>.grid,body .wrap>.main-grid{display:none}
 <section class="panel" id="scannerPanel" style="margin:0 0 15px">
  <div class="split"><h2 class="section-title" style="margin:0">All-market digit scanner</h2><span class="tag" id="scanCount">0 / 10 markets active</span></div>
  <p class="notice" style="margin:8px 0 14px">Live digit estimates for all 10 synthetic indices. The highest-probability digit is shown for each market; estimates update as new ticks arrive.</p>
+
+ <div class="market-tools">
+  <div class="field"><label for="marketSearch">Find a market</label><input id="marketSearch" type="search" placeholder="Search market name or symbol"></div>
+  <div class="field"><label for="marketSort">Sort markets</label><select id="marketSort"><option value="default">Default order</option><option value="prob">Highest estimate</option><option value="hit">Highest observed hit rate</option><option value="ticks">Most ticks</option></select></div>
+ </div>
  <div class="table-wrap" style="max-height:none"><table><thead><tr><th>Market</th><th>Ticks</th><th>Last digit</th><th>Predicted digit</th><th>Est. probability</th><th>Observed hit rate</th><th>Feed</th></tr></thead><tbody id="marketRows"></tbody></table></div>
  <p class="foot" id="scanNote">Connect to start monitoring all markets simultaneously.</p>
  </section>
@@ -234,11 +261,23 @@ body .wrap>.grid,body .wrap>.main-grid{display:none}
  }
  function rebuild(st){st.counts=Array(10).fill(0);st.trans=Array.from({length:10},()=>Array(10).fill(0));st.history.forEach((x,i)=>{st.counts[x.digit]++;if(i)st.trans[st.history[i-1].digit][x.digit]++;});st.last=st.history.length?st.history[st.history.length-1].digit:null;}
  function render(){
-  let active=0;
-  $('marketRows').innerHTML=symbols.map(([s])=>{
+  let active=0,totalTicks=0,hitSum=0,hitMarkets=0,best=null;
+  const needle=($('marketSearch')?.value||'').trim().toLowerCase();
+  const mode=$('marketSort')?.value||'default';
+  const ranked=symbols.map(([s],index)=>{const st=states[s],p=st.last===null?null:predict(st);totalTicks+=st.history.length;if(st.status==='Live')active++;if(st.evaluated){hitSum+=st.correct/st.evaluated;hitMarkets++;}if(p&&(!best||p.prob>best.prob))best={prob:p.prob,digit:p.digit,name:st.name};return {s,index,st,p};});
+  const visible=ranked.filter(x=>(x.st.name+' '+x.s).toLowerCase().includes(needle));
+  if(mode==='prob')visible.sort((a,b)=>(b.p?.prob||0)-(a.p?.prob||0));
+  if(mode==='hit')visible.sort((a,b)=>(b.st.evaluated?b.st.correct/b.st.evaluated:-1)-(a.st.evaluated?a.st.correct/a.st.evaluated:-1));
+  if(mode==='ticks')visible.sort((a,b)=>b.st.history.length-a.st.history.length);
+  $('overviewLive').textContent=active+' / 10';
+  $('overviewTicks').textContent=totalTicks.toLocaleString();
+  $('overviewBest').textContent=best?best.digit+' · '+(best.prob*100).toFixed(1)+'%':'—';
+  $('overviewBestMarket').textContent=best?best.name:'Waiting for live data';
+  $('overviewHit').textContent=hitMarkets?(100*hitSum/hitMarkets).toFixed(1)+'%':'—';
+  $('marketRows').innerHTML=visible.map(({s,st,p})=>{
    const st=states[s],p=st.last===null?null:predict(st);if(st.status==='Live')active++;
    return '<tr><td><span class="market-name">'+st.name+'</span><span class="market-symbol">'+s+'</span></td><td>'+st.history.length+'</td><td>'+(st.last===null?'—':'<span class="digit-pill">'+st.last+'</span>')+'</td><td>'+(p?'<span class="pred-chip">'+p.digit+'</span>':'—')+'</td><td>'+(p?(p.prob*100).toFixed(1)+'%':'—')+'</td><td>'+(st.evaluated?(100*st.correct/st.evaluated).toFixed(1)+'%':'—')+'</td><td class="'+(st.status==='Live'?'feed-live':st.status==='Error'?'feed-error':'feed-wait')+'">'+st.status+'</td></tr>';
-  }).join('');
+  }).join('') || '<tr><td colspan="7" class="empty">No markets match this search</td></tr>';
   $('scanCount').textContent=active+' / 10 markets active';
  }
  function closeAll(){if(ping)clearInterval(ping);if(timeout)clearTimeout(timeout);if(reconnectTimer)clearTimeout(reconnectTimer);ping=timeout=reconnectTimer=null;if(socket){const old=socket;socket=null;try{old.close();}catch(e){}}}
@@ -283,6 +322,8 @@ body .wrap>.grid,body .wrap>.main-grid{display:none}
   ws.onerror=()=>{if(socket===ws){$('status').textContent='Network error — check connection';$('dot').className='dot err';}};
   ws.onclose=ev=>{if(socket!==ws)return;if(ping)clearInterval(ping);ping=null;$('connect').disabled=false;symbols.forEach(([s])=>{if(states[s].status==='Live'||states[s].status==='Connecting')states[s].status='Disconnected';});render();$('status').textContent='Disconnected (code '+ev.code+')';$('dot').className='dot err';$('scanNote').textContent='Connection closed. The scanner will retry automatically when possible.';if(ev.code!==1000)scheduleReconnect();};
  }
+ $('marketSearch').addEventListener('input',render);
+ $('marketSort').addEventListener('change',render);
  $('connect').addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();reconnectAttempts=0;shouldReconnect=true;connectAll();},true);
  window.addEventListener('online',()=>{if(!socket||socket.readyState===WebSocket.CLOSED){reconnectAttempts=0;shouldReconnect=true;connectAll();}});
  window.addEventListener('offline',()=>{$('status').textContent='Internet offline — waiting to reconnect';$('dot').className='dot err';});
