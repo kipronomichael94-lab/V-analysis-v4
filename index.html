@@ -129,6 +129,10 @@ body{background:radial-gradient(ellipse at 18% 0%,rgba(22,112,125,.2),transparen
 @media(max-width:760px){.wrap{padding:13px}.controls{grid-template-columns:1fr 1fr}.controls .field:first-child{grid-column:1/-1}.overview{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-heading h2{font-size:22px}}
 @media(max-width:430px){.wrap{padding:10px}.top{margin-bottom:12px}.brand h1{font-size:20px}.controls{padding:11px}.controls .btn{width:100%;padding:9px 6px}.overview-card .v{font-size:23px}}
 
+.best-signal{margin:0 0 14px;padding:20px 22px;background:radial-gradient(ellipse at 90% 0%,rgba(49,224,165,.13),transparent 45%),linear-gradient(120deg,#102b35,#101d30);border-color:#286457}
+.signal-top{display:flex;justify-content:space-between;align-items:center;gap:16px}.signal-eyebrow{font-size:10px;font-weight:900;letter-spacing:.16em;color:#69e8c1}.signal-top h3{margin:5px 0 2px;font-size:19px;letter-spacing:-.03em}.signal-top p{margin:0;color:var(--muted);font-size:12px}.signal-digit{width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;border-radius:19px;background:#0b242c;border:1px solid #2a8b73;color:#6af0c4;font-size:40px;font-weight:900;box-shadow:0 8px 28px #26d6a31a}.signal-bottom{display:grid;grid-template-columns:auto minmax(90px,1fr);gap:8px 16px;align-items:center;margin-top:17px}.signal-bottom>div:first-child{display:flex;gap:10px;align-items:baseline}.signal-label{font-size:11px;color:#a0b5ca}.signal-bottom strong{font-size:17px;color:#70ebc6}.signal-meter{height:8px;border-radius:20px;background:#24394a;overflow:hidden}.signal-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2ba9a0,#5af0bd);transition:width .25s}.signal-meta{grid-column:1/-1;font-size:11px;color:#8ea7c0}
+@media(max-width:500px){.best-signal{padding:16px}.signal-top h3{font-size:16px}.signal-digit{width:64px;height:64px;flex-basis:64px;font-size:34px}.signal-bottom{grid-template-columns:1fr}.signal-meter{grid-row:2}.signal-meta{grid-column:1}}
+
 </style>
 </head>
 <body>
@@ -173,6 +177,11 @@ body{background:radial-gradient(ellipse at 18% 0%,rgba(22,112,125,.2),transparen
  <div class="panel overview-card"><div class="k">Ticks analysed</div><div class="v" id="overviewTicks">0</div><div class="hint">Across all markets</div></div>
  <div class="panel overview-card"><div class="k">Best current estimate</div><div class="v" id="overviewBest">—</div><div class="hint" id="overviewBestMarket">Waiting for live data</div></div>
  <div class="panel overview-card"><div class="k">Average observed hit rate</div><div class="v" id="overviewHit">—</div><div class="hint">Live evaluated outcomes only</div></div>
+</section>
+
+<section class="panel best-signal" id="bestSignal" aria-live="polite">
+ <div class="signal-top"><div><div class="signal-eyebrow">LIVE BEST DIGIT SIGNAL</div><h3 id="signalHeading">Waiting for live market data</h3><p id="signalMarket">Connect to Deriv to rank the active markets.</p></div><div class="signal-digit" id="signalDigit">—</div></div>
+ <div class="signal-bottom"><div><span class="signal-label">Relative model score</span><strong id="signalScore">—</strong></div><div class="signal-meter"><i id="signalBar"></i></div><div class="signal-meta" id="signalMeta">Requires at least 30 observed ticks on a live market.</div></div>
 </section>
 
 <p class="notice"><strong>Public market data only:</strong> no trading account token is requested. Use an App ID from your own eligible registered Deriv application. <a href="https://developers.deriv.com/" target="_blank" rel="noopener" style="color:var(--blue)">Deriv developer dashboard / App ID help</a>. Never enter your password or API token here.</p>
@@ -331,7 +340,7 @@ body{background:radial-gradient(ellipse at 18% 0%,rgba(22,112,125,.2),transparen
   let active=0,totalTicks=0,hitSum=0,hitMarkets=0,best=null;
   const needle=($('marketSearch')?.value||'').trim().toLowerCase();
   const mode=$('marketSort')?.value||'default';
-  const ranked=symbols.map(([s],index)=>{const st=states[s],p=st.last===null?null:predict(st);totalTicks+=st.history.length;if(st.status==='Live')active++;if(st.evaluated){hitSum+=st.correct/st.evaluated;hitMarkets++;}if(p&&(!best||p.prob>best.prob))best={prob:p.prob,digit:p.digit,name:st.name};return {s,index,st,p};});
+  const ranked=symbols.map(([s],index)=>{const st=states[s],p=st.last===null?null:predict(st);totalTicks+=st.history.length;if(st.status==='Live')active++;if(st.evaluated){hitSum+=st.correct/st.evaluated;hitMarkets++;}if(p&&st.status==='Live'&&st.history.length>=30&&(!best||p.prob>best.prob))best={prob:p.prob,digit:p.digit,name:st.name,symbol:s,samples:st.history.length,evaluated:st.evaluated};return {s,index,st,p};});
   const visible=ranked.filter(x=>(x.st.name+' '+x.s).toLowerCase().includes(needle));
   if(mode==='prob')visible.sort((a,b)=>(b.p?.prob||0)-(a.p?.prob||0));
   if(mode==='hit')visible.sort((a,b)=>(b.st.evaluated?b.st.correct/b.st.evaluated:-1)-(a.st.evaluated?a.st.correct/a.st.evaluated:-1));
@@ -340,6 +349,13 @@ body{background:radial-gradient(ellipse at 18% 0%,rgba(22,112,125,.2),transparen
   $('overviewTicks').textContent=totalTicks.toLocaleString();
   $('overviewBest').textContent=best?best.digit+' · '+(best.prob*100).toFixed(1)+'%':'—';
   $('overviewBestMarket').textContent=best?best.name:'Waiting for live data';
+  const signalReady=best&&best.samples>=30;
+  $('signalHeading').textContent=signalReady?'Top-ranked next-digit estimate':'Building a reliable sample';
+  $('signalMarket').textContent=signalReady?best.name+' · '+best.symbol:'A market needs 30+ observed ticks and a live connection.';
+  $('signalDigit').textContent=signalReady?best.digit:'—';
+  $('signalScore').textContent=signalReady?(best.prob*100).toFixed(1)+'%':'—';
+  $('signalBar').style.width=signalReady?(best.prob*100)+'%':'0%';
+  $('signalMeta').textContent=signalReady?best.samples+' ticks analysed · '+best.evaluated+' live outcomes checked · Relative model score, not a calibrated probability or guarantee.':'The signal will appear automatically when a live market has at least 30 ticks.';
   $('overviewHit').textContent=hitMarkets?(100*hitSum/hitMarkets).toFixed(1)+'%':'—';
   $('marketRows').innerHTML=visible.map(({s,st,p})=>{
    const st=states[s],p=st.last===null?null:predict(st);if(st.status==='Live')active++;
