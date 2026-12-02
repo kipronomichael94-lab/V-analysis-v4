@@ -77,6 +77,58 @@ body .wrap>.grid,body .wrap>.main-grid{display:none}
 #marketRows tr td:first-child{min-width:150px}
 @media(max-width:700px){.overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.overview-card{padding:12px;min-height:88px}.overview-card .v{font-size:22px}.market-tools .field{min-width:130px}}
 
+
+/* V Analysis V4 — complete dashboard visual system */
+:root{--bg:#080f1b;--panel:#101c2d;--panel2:#14253a;--line:#273d57;--muted:#9aadc5;--text:#f3f7fd;--green:#4be0b2;--blue:#79b9ff;--gold:#ffd17a}
+body{background:radial-gradient(ellipse at 18% 0%,rgba(22,112,125,.2),transparent 38%),radial-gradient(ellipse at 100% 22%,rgba(42,94,154,.12),transparent 35%),#080f1b;color:var(--text)}
+.wrap{max-width:1500px;padding:20px 24px}
+.top{border:0;padding:8px 4px 18px;margin-bottom:18px}
+.brand h1{font-size:24px;letter-spacing:-.055em}
+.sub{font-size:10px;letter-spacing:.19em;color:#8ea8c3}
+.logo{background:linear-gradient(145deg,#64f2c7,#28a9bb);box-shadow:0 8px 28px #30d7b22b}
+.status{border-radius:12px;background:#101c2d;border-color:#2b405a}
+.app-shell{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px;align-items:start}
+.app-sidebar{position:sticky;top:12px;align-self:start;background:linear-gradient(180deg,#101d30,#0d1726);border:1px solid #263b54;border-radius:19px;padding:17px 12px;min-height:calc(100vh - 130px);box-shadow:0 18px 45px #0003}
+.side-label{font-size:10px;font-weight:850;letter-spacing:.16em;color:#7188a5;padding:8px 11px 10px;text-transform:uppercase}
+.side-nav{display:grid;gap:6px}
+.side-nav a{display:flex;align-items:center;gap:10px;text-decoration:none;color:#a9bad0;padding:11px 12px;border-radius:11px;font-size:13px;font-weight:650;border:1px solid transparent}
+.side-nav a:hover,.side-nav a.active{background:linear-gradient(90deg,#153b42,#142b3c);color:#eafff8;border-color:#285b5b}
+.side-nav .nav-icon{width:23px;height:23px;display:grid;place-items:center;border-radius:7px;background:#1b3046;color:#71e5c3;font-size:12px}
+.side-note{margin:22px 5px 0;padding:12px;border:1px solid #2a4059;background:#0c1726;border-radius:12px;color:#91a7c0;font-size:11px;line-height:1.6}
+.app-main{min-width:0}
+.dashboard-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:3px 0 16px}
+.dashboard-heading h2{font-size:25px;letter-spacing:-.05em;margin:0}
+.dashboard-heading p{color:var(--muted);font-size:12px;margin:5px 0 0}
+.heading-chip{border:1px solid #285b58;background:#10312f;color:#78e9c5;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:800}
+.panel{background:linear-gradient(145deg,rgba(17,31,50,.97),rgba(12,22,37,.98));border:1px solid rgba(107,143,180,.2);border-radius:17px;box-shadow:0 12px 32px #0002}
+.controls{display:grid;grid-template-columns:minmax(180px,1.2fr) minmax(150px,1fr) auto auto auto;gap:10px;align-items:end;padding:15px;margin-bottom:13px}
+.field label{color:#92a9c4;font-size:10px;letter-spacing:.1em;font-weight:850}
+.field input,.field select{background:#091522;border:1px solid #2a405b;color:#edf5ff;border-radius:10px}
+.btn{font-size:12px;font-weight:800;letter-spacing:.02em}
+.primary{background:linear-gradient(135deg,#5ae7bd,#2ebba7);color:#06221e;box-shadow:0 7px 18px #2ebba729}
+.secondary{background:#1b2d43;border:1px solid #354d69;color:#e2edfa}
+.notice{background:#0e1b2b;border:1px solid #263c55;border-radius:11px;padding:10px 13px;margin:0 0 13px}
+.overview{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:13px}
+.overview-card{background:linear-gradient(145deg,#14283b,#101d2e);border:1px solid #2a4059;border-radius:15px;padding:14px 16px}
+.overview-card .v{font-size:27px;color:#f3f8ff}
+.overview-card .k{color:#8ea7c3}
+#scannerPanel{padding:18px;margin-bottom:14px}
+#scannerPanel .section-title{font-size:16px}
+.market-tools{margin:0 0 12px}
+.market-tools .field input,.market-tools .field select{background:#091522}
+#scannerPanel table{min-width:760px}
+#scannerPanel th{background:#14243a;color:#8fa9c5;font-size:10px;text-transform:uppercase;letter-spacing:.07em}
+#scannerPanel td{border-bottom:1px solid #243850}
+#scannerPanel tbody tr:hover{background:#1b30431f}
+.pred-chip{background:#103b35;border-color:#2a8a73;color:#6af0c4}
+.metric{border-radius:15px}
+.digit{border-radius:10px}
+.auth-panel{background:#101d30;border-radius:18px;border-color:#2a405a}
+.foot{color:#8198b4}
+@media(max-width:980px){.app-shell{grid-template-columns:1fr}.app-sidebar{position:static;min-height:0;padding:10px}.side-label,.side-note{display:none}.side-nav{display:flex;overflow:auto}.side-nav a{white-space:nowrap;padding:9px 11px}.side-nav .nav-icon{display:none}}
+@media(max-width:760px){.wrap{padding:13px}.controls{grid-template-columns:1fr 1fr}.controls .field:first-child{grid-column:1/-1}.overview{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-heading h2{font-size:22px}}
+@media(max-width:430px){.wrap{padding:10px}.top{margin-bottom:12px}.brand h1{font-size:20px}.controls{padding:11px}.controls .btn{width:100%;padding:9px 6px}.overview-card .v{font-size:23px}}
+
 </style>
 </head>
 <body>
@@ -97,6 +149,19 @@ body .wrap>.grid,body .wrap>.main-grid{display:none}
  <p>Account security: use your own password, verify your email if asked, and never share your password. V Analysis does not request a Deriv trading password or API token.</p>
 </section>
 <div id="appContent" hidden>
+<div class="app-shell">
+ <aside class="app-sidebar">
+  <div class="side-label">Workspace</div>
+  <nav class="side-nav" aria-label="Dashboard navigation">
+   <a class="active" href="#dashboardTop"><span class="nav-icon">⌂</span>Overview</a>
+   <a href="#scannerPanel"><span class="nav-icon">⌁</span>Live scanner</a>
+   <a href="#analysisPanel"><span class="nav-icon">◉</span>Digit analysis</a>
+   <a href="#detailsPanel"><span class="nav-icon">▤</span>History & logs</a>
+  </nav>
+  <div class="side-note"><b style="color:#dceafb">V Analysis Intelligence</b><br>Live public-market monitoring with transparent statistical estimates. No trades are placed.</div>
+ </aside>
+ <main class="app-main">
+  <div class="dashboard-heading" id="dashboardTop"><div><h2>Market Intelligence</h2><p>Live synthetic indices · Digit statistics · Next-tick estimates</p></div><span class="heading-chip">● LIVE ANALYSIS WORKSPACE</span></div>
 <section class="panel controls">
  <div class="field"><label for="symbol">Deriv market</label><select id="symbol"><option value="R_10">Volatility 10 Index</option><option value="R_25">Volatility 25 Index</option><option value="R_50">Volatility 50 Index</option><option value="R_75">Volatility 75 Index</option><option value="R_100">Volatility 100 Index</option><option value="1HZ10V">Volatility 10 (1s) Index</option><option value="1HZ25V">Volatility 25 (1s) Index</option><option value="1HZ50V">Volatility 50 (1s) Index</option><option value="1HZ75V">Volatility 75 (1s) Index</option><option value="1HZ100V">Volatility 100 (1s) Index</option></select></div>
  <div class="field"><label for="appid">Deriv App ID</label><input id="appid" inputmode="numeric" value="1089" placeholder="Your app ID"></div>
@@ -130,7 +195,7 @@ body .wrap>.grid,body .wrap>.main-grid{display:none}
   <p class="foot">Model blends smoothed recent digit frequency with the observed transition pattern from the previous digit. It is an estimate, not a guarantee.</p>
  </div>
 </div>
-<div class="main-grid" style="margin-top:14px">
+<div class="main-grid" id="detailsPanel" style="margin-top:14px">
  <div class="panel"><h2 class="section-title">Digit frequency table</h2><div class="table-wrap"><table><thead><tr><th>Digit</th><th>Count</th><th>Frequency</th><th>Transition estimate</th></tr></thead><tbody id="freqTable"><tr><td colspan="4" class="empty">Waiting for ticks</td></tr></tbody></table></div></div>
  <div class="panel"><h2 class="section-title">Live tick log <span class="tag">Newest first</span></h2><div class="table-wrap"><table><thead><tr><th>Time</th><th>Quote</th><th>Digit</th><th>Prediction</th><th>Result</th></tr></thead><tbody id="tickLog"><tr><td colspan="5" class="empty">Connect to load live ticks</td></tr></tbody></table></div></div>
 </div>
@@ -147,6 +212,8 @@ body .wrap>.grid,body .wrap>.main-grid{display:none}
  <div class="table-wrap" style="max-height:none"><table><thead><tr><th>Market</th><th>Ticks</th><th>Last digit</th><th>Predicted digit</th><th>Est. probability</th><th>Observed hit rate</th><th>Feed</th></tr></thead><tbody id="marketRows"></tbody></table></div>
  <p class="foot" id="scanNote">Connect to start monitoring all markets simultaneously.</p>
  </section>
+ </main>
+</div>
 </div>
 <footer class="foot">V Analysis V4 · Free public-data analysis tool. Digit outcomes are uncertain. Past frequencies and model estimates do not guarantee future results. Always test on a demo account and trade responsibly.</footer>
 </div>
